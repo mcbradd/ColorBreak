@@ -413,6 +413,11 @@ export function Home({ choose, buildId, recentBuyerCount = 0, recentSellerCount 
           <span>COLORBREAK</span>
         </div>
       </header>
+      <section className="home-intro" aria-labelledby="home-title">
+        <p className="eyebrow">MAGIC: THE GATHERING BREAK PLANNER</p>
+        <h1 id="home-title">Know the value.<br />Plan your break.</h1>
+        <p>In a color break, sealed packs are opened and the cards are divided into color slots. ColorBreak estimates what each slot could be worth, helping buyers set a bid limit and sellers plan prices and costs.</p>
+      </section>
       <section className="mode-grid" aria-label="Buyer or seller">
         <button
           data-home-focus
@@ -421,7 +426,7 @@ export function Home({ choose, buildId, recentBuyerCount = 0, recentSellerCount 
         >
           <span className="mode-copy">
             <strong>Buyer</strong>
-            <p>Check a bid.</p>
+            <p>Check a bid. Add the packs, choose your color or remaining slots, and see an estimated bid limit.</p>
           </span>
           <ChevronRight />
         </button>
@@ -431,11 +436,12 @@ export function Home({ choose, buildId, recentBuyerCount = 0, recentSellerCount 
         >
           <span className="mode-copy">
             <strong>Seller</strong>
-            <p>Plan a break.</p>
+            <p>Plan a break. Add your products, check costs, and compare slot prices and projected profit.</p>
           </span>
           <ChevronRight />
         </button>
       </section>
+      <p className="home-start-note">Choose Buyer or Seller to start. No account needed. Estimates explain their assumptions and missing data; actual pulls will vary.</p>
       {recentBuyerCount > 0 && (
         <button className="resume-action" onClick={() => choose("buyer", false)}>
           <RotateCw />

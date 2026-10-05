@@ -109,12 +109,17 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .launcher-bar { display: flex; align-items: center; min-height: 68px; border-bottom: 1px solid var(--line-strong); }
 .home .brand-mark { flex-basis: 34px; }
+.home-intro { width: min(1040px, 100%); margin: clamp(28px, 5vh, 64px) auto 0; }
+.home-intro .eyebrow { color: var(--cyan); font-size: 12px; line-height: 1.5; }
+.home-intro h1 { margin: 12px 0 18px; font: 800 clamp(34px, 5vw, 64px)/1.05 "Manrope", sans-serif; letter-spacing: -.045em; }
+.home-intro > p:last-child { max-width: 72ch; margin: 0; color: var(--muted); font-size: 18px; line-height: 1.55; }
+.home-start-note { width: min(1040px, 100%); margin: 20px auto 32px; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .mode-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   width: min(1040px, 100%);
-  margin: clamp(44px, 10vh, 112px) auto 0;
+  margin: 28px auto 0;
 }
 .mode-card {
   display: grid;
@@ -683,7 +688,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 @media (max-width: 719px) {
   .home.page { padding-inline: max(16px, var(--safe-left)) max(16px, var(--safe-right)); }
-  .mode-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 42px; }
+  .mode-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 24px; }
   .mode-card { grid-template-columns: minmax(0, 1fr) 24px; min-height: 128px; padding: 20px; }
   .mode-card .mode-copy strong { margin-top: 5px; font-size: 30px; }
   .mode-card .mode-copy p { margin-top: 7px; font-size: 17px; }
