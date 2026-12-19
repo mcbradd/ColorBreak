@@ -17,10 +17,10 @@
 // v2 keeps both the exact weighted variants used by outcome simulation and the
 // weight-averaged picks used by the fast analytic EV path.
 
-import { writeFileSync, mkdirSync, readdirSync, readFileSync, statSync, existsSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { writeFileSync, mkdirSync, readdirSync, readFileSync, closeSync, fstatSync, openSync, renameSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { sourceSetCandidates } from "./sealed-source-resolution.mjs";
 import { applySealedContentOverrides } from "./sealed-content-overrides.mjs";
@@ -358,23 +358,35 @@ export function buildSet(data, extraCards = new Map(), allowMissing = false, ext
 
 // A full rebuild pulls ~45 per-set exports plus every sibling set a bonus sheet reaches
 // into, at several MB each. Maintainer reruns are frequent while contents rules change,
-// so downloads are cached in the OS temp dir for a day — deleting the directory is the
+// so downloads are cached in a per-user directory for a day — deleting the directory is the
 // only invalidation anyone needs.
-const CACHE_DIR = join(tmpdir(), "colorbreak-mtgjson");
+const CACHE_DIR = join(homedir(), ".colorbreak-mtgjson");
 const CACHE_MS = 24 * 3600e3;
+export function validateSetCode(code) {
+  if (typeof code !== "string" || !/^[a-z0-9]{1,16}$/i.test(code)) throw new Error("Invalid set identifier");
+  return code;
+}
 async function fetchSet(code) {
+  validateSetCode(code);
   const file = join(CACHE_DIR, `${code}.json`);
+  let fd;
   try {
-    if (Date.now() - statSync(file).mtimeMs < CACHE_MS) {
-      const raw = readFileSync(file, "utf8");
+    fd = openSync(file, "r");
+    if (Date.now() - fstatSync(fd).mtimeMs < CACHE_MS) {
+      const raw = readFileSync(fd, "utf8");
       return { ...JSON.parse(raw), __sha256: createHash("sha256").update(raw).digest("hex") };
     }
-  } catch { /* cold cache */ }
+  } catch { /* cold cache */ } finally { if (fd !== undefined) closeSync(fd); }
   const res = await fetch(`https://mtgjson.com/api/v5/${code}.json`, { headers: UA });
   if (!res.ok) throw new Error(`${code}: HTTP ${res.status}`);
   const raw = await res.text();
   const doc = JSON.parse(raw);
-  try { mkdirSync(CACHE_DIR, { recursive: true }); writeFileSync(file, raw); } catch { /* cache is optional */ }
+  try {
+    mkdirSync(CACHE_DIR, { recursive: true, mode: 0o700 });
+    const pending = join(CACHE_DIR, randomUUID());
+    writeFileSync(pending, raw, { flag: "wx", mode: 0o600 });
+    renameSync(pending, file);
+  } catch { /* cache is optional */ }
   return { ...doc, __sha256: createHash("sha256").update(raw).digest("hex") };
 }
 
@@ -407,10 +419,14 @@ async function main() {
   if (!args.length) { console.error("usage: node tools/build-sealed.mjs <SET ...>"); process.exit(1); }
   mkdirSync(OUT_DIR, { recursive: true });
   let setList = null;
-  for (const code of args.map((a) => a.toUpperCase())) {
+  for (const code of args.map((a) => validateSetCode(a).toUpperCase())) {
     let doc;
     try { doc = await fetchSet(code); } catch (e) { console.error(e.message); process.exitCode = 1; continue; }
-    const dependencyDocument = dependenciesOnly || (existsSync(`${OUT_DIR}${code}.json`) && JSON.parse(readFileSync(`${OUT_DIR}${code}.json`, "utf8")).src?.dependenciesOnly === true);
+    let dependencyDocument = dependenciesOnly;
+    if (!dependenciesOnly) {
+      try { dependencyDocument = JSON.parse(readFileSync(`${OUT_DIR}${code}.json`, "utf8")).src?.dependenciesOnly === true; }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
+    }
     const data = { ...doc.data, __meta: doc.meta, __sourceSha256: doc.__sha256 };
     const extra = new Map(Object.entries(DECK_INDEX.cards).map(([uuid, card]) => [uuid, { uuid, ...card }]));
     const extraDecks = new Map();

@@ -189,7 +189,7 @@ describe("exact-printing price module", () => {
     expect(result.cards).toHaveLength(0);
     expect(result.availability.source).toBe("snapshot");
     expect(result.omissions[0].code).toBe("price-source-unavailable");
-    expect(requests.some((request) => request.url.includes("api.scryfall.com"))).toBe(false);
+    expect(requests.some((request) => new URL(request.url, "https://local.invalid").hostname === "api.scryfall.com")).toBe(false);
   });
 });
 

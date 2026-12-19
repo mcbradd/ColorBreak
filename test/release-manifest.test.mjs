@@ -1,3 +1,4 @@
+import { validateSetCode } from "../tools/build-sealed.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -79,4 +80,11 @@ test("manifest identity ignores build clock and runtime but binds stable release
 test("release asset scanner permits local references and rejects remote fonts and CSS", () => {
   assert.equal(forbiddenRemoteAsset("@import './local.css'; .x{background:url(data:image/svg+xml,x)}"), null);
   for (const sample of ["https://fonts.googleapis.com/css", "url(https://fonts.gstatic.com/a)", "@import url('https://example.test/a.css')", ".x{background:url(https://example.test/a.png)}"]) assert.ok(forbiddenRemoteAsset(sample));
+});
+
+test("set identifiers stay inside the cache and output directories", () => {
+  for (const code of ["HOB", "2XM", "SetList"]) assert.equal(validateSetCode(code), code);
+  for (const code of ["", ".", "a/b", "a\\b", "a:b", null, "X".repeat(17)]) {
+    assert.throws(() => validateSetCode(code), /Invalid set identifier/);
+  }
 });

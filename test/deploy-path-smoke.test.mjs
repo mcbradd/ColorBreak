@@ -40,7 +40,7 @@ async function serveArtifact() {
       return;
     }
     try {
-      const file = (await stat(candidate)).isDirectory() ? join(candidate, "index.html") : candidate;
+      const file = requestPath.endsWith("/") ? join(candidate, "index.html") : candidate;
       const body = await readFile(file);
       response.writeHead(200, { "content-type": contentTypes[extname(file)] ?? "application/octet-stream" }).end(body);
     } catch {

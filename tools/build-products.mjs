@@ -13,7 +13,7 @@
 // ponytail: bundle/prerelease contents are era heuristics with an override table; a set that
 // shipped a weird bundle gets a line in OVERRIDES, not a new rule.
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const PPB = JSON.parse(readFileSync(new URL("./ppb.json", import.meta.url), "utf8"));
@@ -124,7 +124,12 @@ async function main() {
     const found = new Set(targets.map((g) => g.abbreviation.toUpperCase()));
     for (const w of want) if (!found.has(w)) console.error(`warn: no tcgcsv group with abbreviation ${w}`);
   }
-  const existing = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : { sets: {} };
+  let existing;
+  try { existing = JSON.parse(readFileSync(OUT, "utf8")); }
+  catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    existing = { sets: {} };
+  }
   for (const g of targets) {
     const products = (await fetchJSON(`https://tcgcsv.com/tcgplayer/1/${g.groupId}/products`)).results;
     const entry = buildSetEntry(g, products);

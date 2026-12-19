@@ -269,6 +269,7 @@ async function buildSnapshot(required) {
       for (const value of card.finishes ?? []) treatmentCatalog.finishClasses.add(value);
     }
     cards.sort((a, b) => a.collector_number.localeCompare(b.collector_number, undefined, { numeric: true }));
+    if (!/^[a-z0-9]{1,16}$/i.test(set)) throw new Error("Invalid price set identifier");
     const file = `${set}.json`;
     const raw = stableJson({ schemaVersion: 1, set, provider: "Scryfall", observedAt, generatedAt, cards });
     await writeFile(join(staging, file), raw);

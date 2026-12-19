@@ -58,7 +58,7 @@ describe("committed sealed corpus", () => {
       const result = await expectedDraws(documents.HOB, key, 1, documents);
       expect(result.status).toBe(releaseStatus(documents.HOB.released));
       expect(result.draws.some((draw) => draw.source.includes("box-topper"))).toBe(true);
-      expect(result.sources.some((source) => source.includes("magic.wizards.com"))).toBe(true);
+      expect(result.sources.some((source) => new URL(source, "https://local.invalid").hostname === "magic.wizards.com")).toBe(true);
     }
   });
 
