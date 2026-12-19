@@ -1,3 +1,4 @@
+import { groupPricesUrl, validateSealedPrices } from "./provider-inputs.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -5,11 +6,10 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPUT = resolve(ROOT, "data", "sealed-prices.json");
 const CHECK_ONLY = process.argv.includes("--check");
-const MAX_AGE_MS = 36 * 60 * 60 * 1000;
 
 async function fetchGroup(groupId) {
-  const url = `https://tcgcsv.com/tcgplayer/1/${groupId}/prices`;
-  const response = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "ColorBreak/4.0" } });
+  const url = groupPricesUrl(groupId);
+  const response = await fetch(url, { redirect: "error", headers: { Accept: "application/json", "User-Agent": "ColorBreak/4.0" } });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   const body = await response.json();
   return Array.isArray(body) ? body : body.results ?? [];
@@ -40,15 +40,14 @@ async function build() {
     observedAt: new Date().toISOString(),
     prices,
   };
+  validateSealedPrices(snapshot);
   await writeFile(OUTPUT, `${JSON.stringify(snapshot)}\n`);
   console.log(`Saved ${Object.keys(prices).length} sealed-product prices.`);
 }
 
 async function check() {
   const snapshot = JSON.parse(await readFile(OUTPUT, "utf8"));
-  if (snapshot.schemaVersion !== 1 || snapshot.provider !== "TCGCSV") throw new Error("Invalid sealed-price snapshot.");
-  if (Date.now() - Date.parse(snapshot.observedAt) > MAX_AGE_MS) throw new Error("Sealed-price snapshot is stale.");
-  if (Object.keys(snapshot.prices ?? {}).length < 100) throw new Error("Sealed-price snapshot has insufficient coverage.");
+  validateSealedPrices(snapshot);
   console.log(`Sealed-price snapshot valid: ${Object.keys(snapshot.prices).length} products; observed ${snapshot.observedAt}.`);
 }
 

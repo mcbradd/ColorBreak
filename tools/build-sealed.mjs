@@ -377,7 +377,7 @@ async function fetchSet(code) {
       return { ...JSON.parse(raw), __sha256: createHash("sha256").update(raw).digest("hex") };
     }
   } catch { /* cold cache */ } finally { if (fd !== undefined) closeSync(fd); }
-  const res = await fetch(`https://mtgjson.com/api/v5/${code}.json`, { headers: UA });
+  const res = await fetch(`https://mtgjson.com/api/v5/${code}.json`, { redirect: "error", headers: UA });
   if (!res.ok) throw new Error(`${code}: HTTP ${res.status}`);
   const raw = await res.text();
   const doc = JSON.parse(raw);

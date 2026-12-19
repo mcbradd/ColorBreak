@@ -7,8 +7,9 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 const candidates = readdirSync("data/sealed").filter((file) => /^[A-Z0-9]+\.json$/.test(file)).map((file) => ({ file, document: JSON.parse(readFileSync(`data/sealed/${file}`, "utf8")) }))
   .filter(({ document }) => Object.values(document.boosters).some((booster) => Object.entries(booster.sheets).some(([name, sheet]) => sheet.total > 2 && booster.variants.some((variant) => variant.picks[name] === sheet.total))));
 for (let offset = 0; offset < candidates.length; offset += 3) await Promise.all(candidates.slice(offset, offset + 3).map(async ({ file, document }) => {
-  const url = `https://mtgjson.com/api/v5/${document.set}.json`;
-  const response = await fetch(url);
+  assert.equal(file, `${document.set}.json`, "Set must match the local file name");
+  const url = `https://mtgjson.com/api/v5/${file}`;
+  const response = await fetch(url, { redirect: "error" });
   assert.ok(response.ok, `${url}: ${response.status}`);
   const text = await response.text(), upstream = JSON.parse(text);
   let count = 0;

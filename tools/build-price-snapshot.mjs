@@ -1,3 +1,4 @@
+import { bulkCardsUrl, groupPricesUrl } from "./provider-inputs.mjs";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
@@ -107,6 +108,7 @@ function compactCard(card) {
 async function fetchJson(url, init = {}) {
   const response = await fetch(url, {
     ...init,
+    redirect: "error",
     headers: { Accept: "application/json;q=0.9,*/*;q=0.8", "User-Agent": USER_AGENT, ...init.headers },
   });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
@@ -114,7 +116,7 @@ async function fetchJson(url, init = {}) {
 }
 
 async function downloadBulk(url, destination) {
-  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+  const response = await fetch(bulkCardsUrl(url), { redirect: "error", headers: { "User-Agent": USER_AGENT } });
   if (!response.ok || !response.body) throw new Error(`${url}: HTTP ${response.status}`);
   await pipeline(Readable.fromWeb(response.body), createWriteStream(destination));
 }
@@ -136,7 +138,7 @@ async function enrichTcgPrices(cardsBySet, required) {
     const productIds = new Set(cards.flatMap((card) => [card.tcgplayer_id, card.tcgplayer_etched_id]).filter(Boolean));
     if (!group || !productIds.size) continue;
     try {
-      const response = await fetch(`https://tcgcsv.com/tcgplayer/1/${group.groupId}/prices`, { headers: TCGCSV_HEADERS });
+      const response = await fetch(groupPricesUrl(group.groupId), { redirect: "error", headers: TCGCSV_HEADERS });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const records = (await response.json()).results ?? [];
       const byProduct = new Map();

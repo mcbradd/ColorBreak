@@ -97,9 +97,10 @@ export function loadCorrections(): Promise<CorrectionsFile> {
 }
 
 export function loadSealed(set: string): Promise<SealedDocument | null> {
+  if (typeof set !== "string" || !/^[a-z0-9]{1,16}$/i.test(set)) return Promise.resolve(null);
   const code = set.toUpperCase();
   if (!sealedCache.has(code)) {
-    sealedCache.set(code, fetch(`data/sealed/${code}.json`).then(async (response) => {
+    sealedCache.set(code, fetch(`data/sealed/${code}.json`, { mode: "same-origin", redirect: "error" }).then(async (response) => {
       if (response.status === 404) return null;
       if (!response.ok) throw new Error(`Sealed data for ${code}: HTTP ${response.status}`);
       return response.json() as Promise<SealedDocument>;
